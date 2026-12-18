@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b20">
+  <title>Something Is Cooking...</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <main id="loginView" class="screen center">
+    <section class="panel login-panel">
+      <div class="sparkle">✦</div>
+      <p class="eyebrow">A LITTLE SECRET IS WAITING</p>
+      <h1>Private Entry</h1>
+      <p class="muted">Enter the password to continue.</p>
+      <form id="loginForm">
+        <input id="email" type="email" autocomplete="username" placeholder="Access email" required>
+        <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+        <button type="submit">Unlock Website</button>
+      </form>
+      <p id="loginError" class="error" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <main id="appView" class="screen hidden">
+    <header class="topbar">
+      <span class="brand">✦ A LITTLE SURPRISE</span>
+      <div class="top-actions">
+        <span id="roleLabel" class="role-label"></span>
+        <button id="logoutBtn" class="ghost small">Log out</button>
+      </div>
+    </header>
+
+    <section id="teaserView" class="hero center">
+      <div class="orb">🎁</div>
+      <p class="eyebrow">KEEP IT A SECRET</p>
+      <h1 id="teaserTitle">Something Is Cooking...</h1>
+      <p id="teaserSubtitle" class="muted">Something special is on its way.</p>
+      <div id="countdown" class="countdown">
+        <div><strong id="days">00</strong><span>Days</span></div>
+        <div><strong id="hours">00</strong><span>Hours</span></div>
+        <div><strong id="minutes">00</strong><span>Minutes</span></div>
+        <div><strong id="seconds">00</strong><span>Seconds</span></div>
+      </div>
+      <p id="teaserNote" class="muted small-note">The surprise unlocks when the countdown ends.</p>
+      <div id="teaserVideoWrap" class="video-wrap hidden">
+        <video id="teaserVideo" controls playsinline></video>
+      </div>
+    </section>
+
+    <section id="surpriseView" class="hidden content-wrap">
+      <div class="hero celebration">
+        <p class="eyebrow">TODAY IS YOUR DAY</p>
+        <h1 id="birthdayHeading">Happy Birthday! 🎉</h1>
+        <p id="birthdaySubheading" class="muted">Wishing you a day full of happiness.</p>
+        <div class="confetti" aria-hidden="true">✦ ✧ ✦ ✧ ✦</div>
+      </div>
+      <section id="specialVideoSection" class="content-card hidden">
+        <h2>🎬 A Special Video</h2>
+        <div class="video-wrap"><video id="specialVideo" controls playsinline></video></div>
+      </section>
+      <section id="gallerySection" class="content-card hidden">
+        <h2>📸 Memories</h2>
+        <div id="gallery" class="gallery"></div>
+      </section>
+      <section id="letterSection" class="content-card hidden">
+        <h2>💌 A Little Letter</h2>
+        <p id="letterText" class="letter"></p>
+      </section>
+      <section id="memoriesSection" class="content-card hidden">
+        <h2>✨ Our Memories</h2>
+        <div id="memories" class="tile-grid"></div>
+      </section>
+      <section id="messagesSection" class="content-card hidden">
+        <h2>💜 Secret Messages</h2>
+        <div id="messages" class="tile-grid"></div>
+      </section>
+    </section>
+
+    <section id="adminView" class="admin-wrap hidden">
+      <div class="admin-heading">
+        <div><p class="eyebrow">DEVELOPER ONLY</p><h2>Website Control Panel</h2></div>
+        <span class="admin-pill">ADMIN</span>
+      </div>
+      <p class="muted">Changes are saved to the database and appear on the website after refresh.</p>
+      <form id="settingsForm" class="admin-form">
+        <label>Birthday person's name<input id="personName" type="text" placeholder="Name"></label>
+        <label>Birthday date & time (India time)<input id="birthdayAt" type="datetime-local" required></label>
+        <label>Teaser heading<input id="teaserTitleInput" type="text"></label>
+        <label>Teaser subtitle<input id="teaserSubtitleInput" type="text"></label>
+        <label>Birthday subtitle<input id="birthdaySubInput" type="text"></label>
+        <label>Teaser video URL<input id="teaserVideoUrl" type="url" placeholder="https://..."></label>
+        <label>Birthday video URL<input id="birthdayVideoUrl" type="url" placeholder="https://..."></label>
+        <label>Birthday letter<textarea id="letterInput" rows="5"></textarea></label>
+        <label>Gallery image URLs (one URL per line)<textarea id="photosInput" rows="5" placeholder="https://..."></textarea></label>
+        <label>Memories (one per line)<textarea id="memoriesInput" rows="4"></textarea></label>
+        <label>Secret messages (one per line)<textarea id="messagesInput" rows="4"></textarea></label>
+        <button type="submit">Save Website Changes</button>
+      </form>
+      <div class="password-box">
+        <h3>Change visitor password</h3>
+        <p class="muted">This changes the shared visitor account password, not your admin password.</p>
+        <label>Visitor account email<input id="visitorEmail" type="email" placeholder="visitor-account@email.com"></label>
+        <label>New visitor password<input id="newVisitorPassword" type="password" minlength="8" placeholder="At least 8 characters"></label>
+        <button id="changePasswordBtn" type="button" class="secondary">Change Visitor Password</button>
+        <p id="adminMessage" class="muted" aria-live="polite"></p>
+      </div>
+      <p class="small-note">To change your own admin password, use Supabase Dashboard → Authentication → Users, or add a secure account recovery flow later.</p>
+    </section>
+  </main>
+  <footer id="footer" class="footer hidden">Made with care ✦</footer>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
