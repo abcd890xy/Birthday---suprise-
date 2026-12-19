@@ -66,6 +66,29 @@ function setVideo(videoId, wrapId, url) {
   }
 }
 
+// Read detailed Supabase Edge Function errors
+async function getDetailedError(error) {
+  let errorMessage = error?.message || "Unknown error";
+
+  if (error?.context) {
+    try {
+      const details = await error.context.clone().json();
+
+      errorMessage =
+        details.error ||
+        details.message ||
+        JSON.stringify(details);
+
+    } catch (_) {
+      try {
+        errorMessage = await error.context.clone().text();
+      } catch (_) {}
+    }
+  }
+
+  return errorMessage;
+}
+
 function startCountdown() {
   clearInterval(timer);
 
@@ -223,6 +246,7 @@ function fillAdmin() {
     (settings.messages || []).join("\n");
 }
 
+// LOAD BIRTHDAY USERS
 async function loadBirthdayUsers() {
   message("Loading birthday users...");
 
@@ -233,7 +257,7 @@ async function loadBirthdayUsers() {
     );
 
   if (error) {
-    message("Could not load users: " + error.message);
+    message("Could not load users: " + await getDetailedError(error));
     return;
   }
 
@@ -267,6 +291,7 @@ async function loadBirthdayUsers() {
   message("Users loaded successfully.");
 }
 
+// SELECT BIRTHDAY USER
 async function selectBirthdayUser(userId) {
   if (!userId) {
     selectedSettingsUserId = null;
@@ -301,6 +326,7 @@ async function selectBirthdayUser(userId) {
   message("User selected. You can now edit their birthday website.");
 }
 
+// LOAD APP
 async function loadApp(user) {
   currentUser = user;
 
@@ -328,6 +354,7 @@ async function loadApp(user) {
     show("surpriseView", false);
 
     await loadBirthdayUsers();
+
   } else {
     const { data, error } = await supabaseClient
       .from("site_settings")
@@ -406,7 +433,9 @@ $("createUserBtn").addEventListener("click", async () => {
         }
       );
 
-    if (error) throw error;
+    if (error) {
+      throw error;
+    }
 
     if (!data?.success) {
       throw new Error(data?.error || "User creation failed.");
@@ -426,7 +455,9 @@ $("createUserBtn").addEventListener("click", async () => {
     message("Birthday user created successfully!");
 
   } catch (err) {
-    message("Creation failed: " + err.message);
+    const errorMessage = await getDetailedError(err);
+    message("Creation failed: " + errorMessage);
+
   } finally {
     button.disabled = false;
   }
@@ -513,7 +544,7 @@ $("settingsForm").addEventListener("submit", async e => {
     message("Website changes saved successfully!");
 
   } catch (err) {
-    message("Save failed: " + err.message);
+    message("Save failed: " + await getDetailedError(err));
   }
 });
 
@@ -546,7 +577,7 @@ $("changePasswordBtn").addEventListener("click", async () => {
     message("Visitor password changed successfully.");
 
   } catch (err) {
-    message("Password change failed: " + err.message);
+    message("Password change failed: " + await getDetailedError(err));
   }
 });
 
@@ -563,8 +594,13 @@ $("changePasswordBtn").addEventListener("click", async () => {
     return;
   }
 
-  const { data: { session } } =
+  const { data: { session }, error } =
     await supabaseClient.auth.getSession();
+
+  if (error) {
+    safeText("loginError", "Session error: " + error.message);
+    return;
+  }
 
   if (session) {
     try {
