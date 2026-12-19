@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,6 +8,7 @@
   <title>Something Is Cooking...</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
   <main id="loginView" class="screen center">
@@ -18,6 +20,8 @@
       <form id="loginForm">
         <input id="email" type="email" autocomplete="username" placeholder="Access email" required>
         <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+        <div class="cf-turnstile" data-sitekey="0x4AAAAAAG2UXQdCs6n39PaM"></div>
+        <p>CAPTCHA TEST</p>
         <button type="submit">Unlock Website</button>
       </form>
       <p id="loginError" class="error" aria-live="polite"></p>
@@ -57,22 +61,27 @@
         <p id="birthdaySubheading" class="muted">Wishing you a day full of happiness.</p>
         <div class="confetti" aria-hidden="true">✦ ✧ ✦ ✧ ✦</div>
       </div>
+
       <section id="specialVideoSection" class="content-card hidden">
         <h2>🎬 A Special Video</h2>
         <div class="video-wrap"><video id="specialVideo" controls playsinline></video></div>
       </section>
+
       <section id="gallerySection" class="content-card hidden">
         <h2>📸 Memories</h2>
         <div id="gallery" class="gallery"></div>
       </section>
+
       <section id="letterSection" class="content-card hidden">
         <h2>💌 A Little Letter</h2>
         <p id="letterText" class="letter"></p>
       </section>
+
       <section id="memoriesSection" class="content-card hidden">
         <h2>✨ Our Memories</h2>
         <div id="memories" class="tile-grid"></div>
       </section>
+
       <section id="messagesSection" class="content-card hidden">
         <h2>💜 Secret Messages</h2>
         <div id="messages" class="tile-grid"></div>
@@ -81,36 +90,127 @@
 
     <section id="adminView" class="admin-wrap hidden">
       <div class="admin-heading">
-        <div><p class="eyebrow">DEVELOPER ONLY</p><h2>Website Control Panel</h2></div>
+        <div>
+          <p class="eyebrow">DEVELOPER ONLY</p>
+          <h2>Website Control Panel</h2>
+        </div>
         <span class="admin-pill">ADMIN</span>
       </div>
+
       <p class="muted">Changes are saved to the database and appear on the website after refresh.</p>
+
+      <!-- User Management -->
+      <div class="password-box">
+        <h3>👥 Birthday User Management</h3>
+
+        <label>New user's name
+          <input id="newUserName" type="text" placeholder="Birthday person's name">
+        </label>
+
+        <label>New user's email
+          <input id="newUserEmail" type="email" placeholder="user@email.com">
+        </label>
+
+        <label>New user's password
+          <input id="newUserPassword" type="password" minlength="8" placeholder="At least 8 characters">
+        </label>
+
+        <button id="createUserBtn" type="button">Create New User</button>
+
+        <hr>
+
+        <h3>Manage Birthday Users</h3>
+
+        <button id="refreshUsersBtn" type="button" class="secondary">
+          Refresh User List
+        </button>
+
+        <label>Select birthday user
+          <select id="birthdayUserSelect">
+            <option value="">Select a user</option>
+          </select>
+        </label>
+
+        <p id="userManagementMessage" class="muted" aria-live="polite"></p>
+      </div>
+
+      <!-- Existing Website Settings -->
       <form id="settingsForm" class="admin-form">
-        <label>Birthday person's name<input id="personName" type="text" placeholder="Name"></label>
-        <label>Birthday date & time (India time)<input id="birthdayAt" type="datetime-local" required></label>
-        <label>Teaser heading<input id="teaserTitleInput" type="text"></label>
-        <label>Teaser subtitle<input id="teaserSubtitleInput" type="text"></label>
-        <label>Birthday subtitle<input id="birthdaySubInput" type="text"></label>
-        <label>Teaser video URL<input id="teaserVideoUrl" type="url" placeholder="https://..."></label>
-        <label>Birthday video URL<input id="birthdayVideoUrl" type="url" placeholder="https://..."></label>
-        <label>Birthday letter<textarea id="letterInput" rows="5"></textarea></label>
-        <label>Gallery image URLs (one URL per line)<textarea id="photosInput" rows="5" placeholder="https://..."></textarea></label>
-        <label>Memories (one per line)<textarea id="memoriesInput" rows="4"></textarea></label>
-        <label>Secret messages (one per line)<textarea id="messagesInput" rows="4"></textarea></label>
+        <label>Birthday person's name
+          <input id="personName" type="text" placeholder="Name">
+        </label>
+
+        <label>Birthday date & time (India time)
+          <input id="birthdayAt" type="datetime-local" required>
+        </label>
+
+        <label>Teaser heading
+          <input id="teaserTitleInput" type="text">
+        </label>
+
+        <label>Teaser subtitle
+          <input id="teaserSubtitleInput" type="text">
+        </label>
+
+        <label>Birthday subtitle
+          <input id="birthdaySubInput" type="text">
+        </label>
+
+        <label>Teaser video URL
+          <input id="teaserVideoUrl" type="url" placeholder="https://...">
+        </label>
+
+        <label>Birthday video URL
+          <input id="birthdayVideoUrl" type="url" placeholder="https://...">
+        </label>
+
+        <label>Birthday letter
+          <textarea id="letterInput" rows="5"></textarea>
+        </label>
+
+        <label>Gallery image URLs (one URL per line)
+          <textarea id="photosInput" rows="5" placeholder="https://..."></textarea>
+        </label>
+
+        <label>Memories (one per line)
+          <textarea id="memoriesInput" rows="4"></textarea>
+        </label>
+
+        <label>Secret messages (one per line)
+          <textarea id="messagesInput" rows="4"></textarea>
+        </label>
+
         <button type="submit">Save Website Changes</button>
       </form>
+
+      <!-- Existing Password Management -->
       <div class="password-box">
         <h3>Change visitor password</h3>
-        <p class="muted">This changes the shared visitor account password, not your admin password.</p>
-        <label>Visitor account email<input id="visitorEmail" type="email" placeholder="visitor-account@email.com"></label>
-        <label>New visitor password<input id="newVisitorPassword" type="password" minlength="8" placeholder="At least 8 characters"></label>
-        <button id="changePasswordBtn" type="button" class="secondary">Change Visitor Password</button>
+        <p class="muted">This changes the visitor account password, not your admin password.</p>
+
+        <label>Visitor account email
+          <input id="visitorEmail" type="email" placeholder="visitor-account@email.com">
+        </label>
+
+        <label>New visitor password
+          <input id="newVisitorPassword" type="password" minlength="8" placeholder="At least 8 characters">
+        </label>
+
+        <button id="changePasswordBtn" type="button" class="secondary">
+          Change Visitor Password
+        </button>
+
         <p id="adminMessage" class="muted" aria-live="polite"></p>
       </div>
-      <p class="small-note">To change your own admin password, use Supabase Dashboard → Authentication → Users, or add a secure account recovery flow later.</p>
+
+      <p class="small-note">
+        To change your own admin password, use Supabase Dashboard → Authentication → Users, or add a secure account recovery flow later.
+      </p>
     </section>
   </main>
+
   <footer id="footer" class="footer hidden">Made with care ✦</footer>
+
   <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
