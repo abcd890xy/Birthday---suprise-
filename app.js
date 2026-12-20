@@ -66,7 +66,6 @@ function setVideo(videoId, wrapId, url) {
   }
 }
 
-// Read detailed Supabase Edge Function errors
 async function getDetailedError(error) {
   let errorMessage = error?.message || "Unknown error";
 
@@ -282,8 +281,9 @@ async function loadBirthdayUsers() {
   select.add(new Option("Select a birthday user", ""));
 
   birthdayUsers.forEach(user => {
-    const label =
-      `${user.person_name || "Unnamed"} (${user.user_id.slice(0, 8)})`;
+    const label = user.login_number
+      ? `User ${user.login_number}`
+      : (user.person_name || "Unnamed");
 
     select.add(new Option(label, user.user_id));
   });
@@ -377,16 +377,24 @@ $("loginForm").addEventListener("submit", async e => {
 
   safeText("loginError", "");
 
+  let login = $("email").value.trim();
+  const password = $("password").value;
+
+  // Numbered users use their number instead of email.
+  if (/^(?:[2-9]|[1-4][0-9]|50)$/.test(login)) {
+    login = `birthday-user-${login}@example.com`;
+  }
+
   const { data, error } =
     await supabaseClient.auth.signInWithPassword({
-      email: $("email").value.trim(),
-      password: $("password").value
+      email: login,
+      password
     });
 
   if (error) {
     safeText(
       "loginError",
-      "Login failed. Check the email and password."
+      "Login failed. Check the username/email and password."
     );
     return;
   }
@@ -406,44 +414,56 @@ $("logoutBtn").addEventListener("click", async () => {
   location.reload();
 });
 
-// CREATE NEW BIRTHDAY USER
+// CREATE NUMBERED BIRTHDAY USER
 $("createUserBtn").addEventListener("click", async () => {
   if (!isAdmin) return;
 
-  const name = $("newUserName").value.trim();
-  const email = $("newUserEmail").value.trim();
+  const number = Number($("newUserName").value.trim());
   const password = $("newUserPassword").value;
 
-  if (!name || !email || password.length < 8) {
-    message("Enter name, email and password of at least 8 characters.");
+  if (
+    !Number.isInteger(number) ||
+    number < 2 ||
+    number > 50
+  ) {
+    message("Enter a user number between 2 and 50.");
+    return;
+  }
+
+  if (password.length < 8) {
+    message("Password must be at least 8 characters.");
     return;
   }
 
   const button = $("createUserBtn");
   button.disabled = true;
 
-  message("Creating birthday user...");
+  message("Creating user...");
 
   try {
     const { data, error } =
       await supabaseClient.functions.invoke(
         "create-birthday-user",
         {
-          body: { name, email, password }
+          body: {
+            login_number: number,
+            password
+          }
         }
       );
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
 
     if (!data?.success) {
       throw new Error(data?.error || "User creation failed.");
     }
 
     $("newUserName").value = "";
-    $("newUserEmail").value = "";
     $("newUserPassword").value = "";
+
+    if ($("newUserEmail")) {
+      $("newUserEmail").value = "";
+    }
 
     await loadBirthdayUsers();
 
@@ -452,11 +472,10 @@ $("createUserBtn").addEventListener("click", async () => {
       await selectBirthdayUser(data.user_id);
     }
 
-    message("Birthday user created successfully!");
+    message(`User ${number} created successfully!`);
 
   } catch (err) {
-    const errorMessage = await getDetailedError(err);
-    message("Creation failed: " + errorMessage);
+    message("Creation failed: " + await getDetailedError(err));
 
   } finally {
     button.disabled = false;
