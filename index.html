@@ -59,11 +59,7 @@
 
       </form>
 
-      <p
-        id="loginError"
-        class="error"
-        aria-live="polite">
-      </p>
+      <p id="loginError" class="error" aria-live="polite"></p>
 
     </section>
   </main>
@@ -81,14 +77,9 @@
 
       <div class="top-actions">
 
-        <span
-          id="roleLabel"
-          class="role-label">
-        </span>
+        <span id="roleLabel" class="role-label"></span>
 
-        <button
-          id="logoutBtn"
-          class="ghost small">
+        <button id="logoutBtn" class="ghost small">
           Log out
         </button>
 
@@ -143,11 +134,7 @@
       </p>
 
       <div id="teaserVideoWrap" class="video-wrap hidden">
-        <video
-          id="teaserVideo"
-          controls
-          playsinline>
-        </video>
+        <video id="teaserVideo" controls playsinline></video>
       </div>
 
     </section>
@@ -155,6 +142,9 @@
 
     <!-- BIRTHDAY SURPRISE -->
     <section id="surpriseView" class="hidden content-wrap">
+
+      <!-- EFFECTS CONTAINER -->
+      <div id="birthdayEffects" aria-hidden="true"></div>
 
       <div class="hero celebration">
 
@@ -178,85 +168,74 @@
 
 
       <!-- SPECIAL VIDEO -->
-      <section
-        id="specialVideoSection"
-        class="content-card hidden">
+      <section id="specialVideoSection" class="content-card hidden">
 
         <h2>🎬 A Special Video</h2>
 
         <div class="video-wrap">
-
-          <video
-            id="specialVideo"
-            controls
-            playsinline>
-          </video>
-
+          <video id="specialVideo" controls playsinline></video>
         </div>
 
       </section>
 
 
       <!-- GALLERY -->
-      <section
-        id="gallerySection"
-        class="content-card hidden">
+      <section id="gallerySection" class="content-card hidden">
 
         <h2>📸 Memories</h2>
 
-        <div
-          id="gallery"
-          class="gallery">
-        </div>
+        <div id="gallery" class="gallery"></div>
 
       </section>
 
 
       <!-- LETTER -->
-      <section
-        id="letterSection"
-        class="content-card hidden">
+      <section id="letterSection" class="content-card hidden">
 
         <h2>💌 A Little Letter</h2>
 
-        <p
-          id="letterText"
-          class="letter">
-        </p>
+        <p id="letterText" class="letter"></p>
 
       </section>
 
 
       <!-- MEMORIES -->
-      <section
-        id="memoriesSection"
-        class="content-card hidden">
+      <section id="memoriesSection" class="content-card hidden">
 
         <h2>✨ Our Memories</h2>
 
-        <div
-          id="memories"
-          class="tile-grid">
-        </div>
+        <div id="memories" class="tile-grid"></div>
 
       </section>
 
 
       <!-- SECRET MESSAGES -->
-      <section
-        id="messagesSection"
-        class="content-card hidden">
+      <section id="messagesSection" class="content-card hidden">
 
         <h2>💜 Secret Messages</h2>
 
-        <div
-          id="messages"
-          class="tile-grid">
-        </div>
+        <div id="messages" class="tile-grid"></div>
 
       </section>
 
     </section>
+
+
+    <!-- MUSIC CONTROLS -->
+    <div id="musicControls" class="music-controls">
+
+      <span id="musicStatus">
+        Music paused
+      </span>
+
+      <button
+        id="musicToggleBtn"
+        type="button"
+        class="small">
+        ▶ Play
+      </button>
+
+    </div>
 
 
     <!-- ADMIN PANEL -->
@@ -265,23 +244,13 @@
       <div class="admin-heading">
 
         <div>
-
-          <p class="eyebrow">
-            DEVELOPER ONLY
-          </p>
-
-          <h2>
-            Website Control Panel
-          </h2>
-
+          <p class="eyebrow">DEVELOPER ONLY</p>
+          <h2>Website Control Panel</h2>
         </div>
 
-        <span class="admin-pill">
-          ADMIN
-        </span>
+        <span class="admin-pill">ADMIN</span>
 
       </div>
-
 
       <p class="muted">
         Changes are saved to the database and appear on the website after refresh.
@@ -291,16 +260,12 @@
       <!-- MULTIPLE USER MANAGEMENT -->
       <div class="password-box">
 
-        <h3>
-          👥 Birthday User Management
-        </h3>
+        <h3>👥 Birthday User Management</h3>
 
         <p class="muted">
           Create separate birthday accounts using user numbers from 2 to 50.
         </p>
 
-
-        <!-- NEW USER NUMBER -->
         <label>
           New user's number (2–50)
 
@@ -312,11 +277,8 @@
             step="1"
             placeholder="Enter user number, e.g. 2"
           >
-
         </label>
 
-
-        <!-- NEW USER PASSWORD -->
         <label>
           New user's password
 
@@ -327,48 +289,30 @@
             autocomplete="new-password"
             placeholder="At least 8 characters"
           >
-
         </label>
 
-
-        <button
-          id="createUserBtn"
-          type="button">
+        <button id="createUserBtn" type="button">
           Create New User
         </button>
 
-
         <hr>
 
-
-        <!-- USER LIST -->
-        <h3>
-          Manage Birthday Users
-        </h3>
+        <h3>Manage Birthday Users</h3>
 
         <button
           id="refreshUsersBtn"
           type="button"
           class="secondary">
-
           Refresh User List
-
         </button>
-
 
         <label>
           Select birthday user
 
           <select id="birthdayUserSelect">
-
-            <option value="">
-              Select a user
-            </option>
-
+            <option value="">Select a user</option>
           </select>
-
         </label>
-
 
         <p
           id="userManagementMessage"
@@ -380,10 +324,7 @@
 
 
       <!-- WEBSITE SETTINGS -->
-      <form
-        id="settingsForm"
-        class="admin-form">
-
+      <form id="settingsForm" class="admin-form">
 
         <label>
           Birthday person's name
@@ -393,7 +334,6 @@
             type="text"
             placeholder="Name"
           >
-
         </label>
 
 
@@ -405,40 +345,27 @@
             type="datetime-local"
             required
           >
-
         </label>
 
 
         <label>
           Teaser heading
 
-          <input
-            id="teaserTitleInput"
-            type="text"
-          >
-
+          <input id="teaserTitleInput" type="text">
         </label>
 
 
         <label>
           Teaser subtitle
 
-          <input
-            id="teaserSubtitleInput"
-            type="text"
-          >
-
+          <input id="teaserSubtitleInput" type="text">
         </label>
 
 
         <label>
           Birthday subtitle
 
-          <input
-            id="birthdaySubInput"
-            type="text"
-          >
-
+          <input id="birthdaySubInput" type="text">
         </label>
 
 
@@ -450,7 +377,6 @@
             type="url"
             placeholder="https://..."
           >
-
         </label>
 
 
@@ -462,18 +388,37 @@
             type="url"
             placeholder="https://..."
           >
+        </label>
 
+
+        <!-- COUNTDOWN SONG -->
+        <label>
+          🎵 Countdown Song URL
+
+          <input
+            id="countdownSongUrl"
+            type="url"
+            placeholder="Direct MP3/OGG/WebM audio URL"
+          >
+        </label>
+
+
+        <!-- BIRTHDAY SONG -->
+        <label>
+          🎂 Birthday Celebration Song URL
+
+          <input
+            id="birthdaySongUrl"
+            type="url"
+            placeholder="Direct MP3/OGG/WebM audio URL"
+          >
         </label>
 
 
         <label>
           Birthday letter
 
-          <textarea
-            id="letterInput"
-            rows="5">
-          </textarea>
-
+          <textarea id="letterInput" rows="5"></textarea>
         </label>
 
 
@@ -485,29 +430,20 @@
             rows="5"
             placeholder="https://...">
           </textarea>
-
         </label>
 
 
         <label>
           Memories (one per line)
 
-          <textarea
-            id="memoriesInput"
-            rows="4">
-          </textarea>
-
+          <textarea id="memoriesInput" rows="4"></textarea>
         </label>
 
 
         <label>
           Secret messages (one per line)
 
-          <textarea
-            id="messagesInput"
-            rows="4">
-          </textarea>
-
+          <textarea id="messagesInput" rows="4"></textarea>
         </label>
 
 
@@ -521,14 +457,11 @@
       <!-- VISITOR PASSWORD MANAGEMENT -->
       <div class="password-box">
 
-        <h3>
-          Change visitor password
-        </h3>
+        <h3>Change visitor password</h3>
 
         <p class="muted">
           This changes the visitor account password, not your admin password.
         </p>
-
 
         <label>
           Visitor account email
@@ -538,9 +471,7 @@
             type="email"
             placeholder="visitor-account@email.com"
           >
-
         </label>
-
 
         <label>
           New visitor password
@@ -551,34 +482,23 @@
             minlength="8"
             placeholder="At least 8 characters"
           >
-
         </label>
-
 
         <button
           id="changePasswordBtn"
           type="button"
           class="secondary">
-
           Change Visitor Password
-
         </button>
 
-
-        <p
-          id="adminMessage"
-          class="muted"
-          aria-live="polite">
-        </p>
+        <p id="adminMessage" class="muted" aria-live="polite"></p>
 
       </div>
 
 
       <p class="small-note">
-
         To change your own admin password, use Supabase Dashboard →
         Authentication → Users, or add a secure account recovery flow later.
-
       </p>
 
     </section>
