@@ -1,4 +1,4 @@
-
+console.log("APP JS LOADED SUCCESSFULLY");
 /* =========================================
    BIRTHDAY SURPRISE WEBSITE
    COMPLETE UPDATED APP.JS
