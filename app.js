@@ -916,3 +916,104 @@ if ($("createUserBtn")) {
   }
 });
 }
+
+/* =========================================
+   ADMIN USER SELECTION
+========================================= */
+
+const birthdayUserSelect = $("birthdayUserSelect");
+
+if (birthdayUserSelect) {
+  birthdayUserSelect.addEventListener("change", async () => {
+    const userId = birthdayUserSelect.value;
+
+    try {
+      await selectBirthdayUser(userId);
+    } catch (error) {
+      message("User loading failed: " + await getDetailedError(error));
+    }
+  });
+}
+
+/* =========================================
+   ADMIN SETTINGS SAVE
+========================================= */
+
+const settingsForm = $("settingsForm");
+
+if (settingsForm) {
+  settingsForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!isAdmin) {
+      message("Admin access required.");
+      return;
+    }
+
+    if (!selectedSettingsUserId) {
+      message("Please select a birthday user first.");
+      return;
+    }
+
+    const button = settingsForm.querySelector('button[type="submit"]');
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Saving...";
+    }
+
+    try {
+      const payload = {
+        person_name: $("personName")?.value.trim() || "",
+        birthday_at: $("birthdayAt")?.value
+          ? indiaDateFromInput($("birthdayAt").value).toISOString()
+          : null,
+        teaser_title: $("teaserTitleInput")?.value || "",
+        teaser_subtitle: $("teaserSubtitleInput")?.value || "",
+        birthday_subtitle: $("birthdaySubInput")?.value || "",
+        teaser_video_url: $("teaserVideoUrl")?.value.trim() || "",
+        birthday_video_url: $("birthdayVideoUrl")?.value.trim() || "",
+        letter: $("letterInput")?.value || "",
+        photos: getLines("photosInput"),
+        memories: getLines("memoriesInput"),
+        messages: getLines("messagesInput"),
+        countdown_song_url: $("countdownSongUrl")?.value.trim() || "",
+        birthday_song_url: $("birthdaySongUrl")?.value.trim() || ""
+      };
+
+      const { data, error } =
+        await supabaseClient.functions.invoke(
+          "update-birthday-settings",
+          {
+            body: {
+              user_id: selectedSettingsUserId,
+              settings: payload
+            }
+          }
+        );
+
+      if (error) throw error;
+
+      if (!data?.success) {
+        throw new Error(data?.error || "Settings save failed.");
+      }
+
+      settings = {
+        ...settings,
+        ...payload
+      };
+
+      fillAdmin();
+      message("Website settings saved successfully!");
+
+    } catch (error) {
+      message("Save failed: " + await getDetailedError(error));
+
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Save Website Changes";
+      }
+    }
+  });
+}
