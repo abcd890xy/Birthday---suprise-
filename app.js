@@ -912,4 +912,7 @@ if ($("createUserBtn")) {
       );
 
     } finally {
- 
+     if (button) button.disabled = false;
+  }
+});
+}
