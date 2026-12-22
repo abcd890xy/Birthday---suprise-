@@ -13,6 +13,15 @@ let timer = null;
 let selectedSettingsUserId = null;
 let birthdayUsers = [];
 
+let activeMusic = null;
+let activeMusicMode = "";
+let musicInitialized = false;
+let celebrationTimer = null;
+let effectTimers = [];
+let birthdayMode = false;
+
+const INDIA_TZ = "Asia/Kolkata";
+
 function show(id, yes = true) {
   const el = $(id);
   if (el) el.classList.toggle("hidden", !yes);
@@ -32,22 +41,26 @@ function indiaDateFromInput(value) {
   return new Date(value + ":00+05:30");
 }
 
-function inputFromIndiaDate(value) {
-  if (!value) return "";
-
-  const d = new Date(value);
-
+function indiaParts(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
+    timeZone: INDIA_TZ,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
     hourCycle: "h23"
-  }).formatToParts(d);
+  }).formatToParts(date);
 
-  const p = Object.fromEntries(parts.map(x => [x.type, x.value]));
+  return Object.fromEntries(parts.map(x => [x.type, x.value]));
+}
+
+function inputFromIndiaDate(value) {
+  if (!value) return "";
+
+  const d = new Date(value);
+  const p = indiaParts(d);
 
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
@@ -72,12 +85,10 @@ async function getDetailedError(error) {
   if (error?.context) {
     try {
       const details = await error.context.clone().json();
-
       errorMessage =
         details.error ||
         details.message ||
         JSON.stringify(details);
-
     } catch (_) {
       try {
         errorMessage = await error.context.clone().text();
@@ -88,6 +99,291 @@ async function getDetailedError(error) {
   return errorMessage;
 }
 
+/* =========================
+   MUSIC SYSTEM
+========================= */
+
+function setupMusic() {
+  if (musicInitialized) return;
+
+  const controls = $("musicControls");
+  if (!controls) return;
+
+  let countdownAudio = $("countdownSong");
+  let birthdayAudio = $("birthdaySong");
+
+  if (!countdownAudio) {
+    countdownAudio = document.createElement("audio");
+    countdownAudio.id = "countdownSong";
+    countdownAudio.loop = true;
+    countdownAudio.preload = "none";
+    document.body.appendChild(countdownAudio);
+  }
+
+  if (!birthdayAudio) {
+    birthdayAudio = document.createElement("audio");
+    birthdayAudio.id = "birthdaySong";
+    birthdayAudio.loop = true;
+    birthdayAudio.preload = "none";
+    document.body.appendChild(birthdayAudio);
+  }
+
+  const button = $("musicToggleBtn");
+
+  if (button) {
+    button.addEventListener("click", async () => {
+      if (!activeMusic) return;
+
+      if (activeMusic.paused) {
+        try {
+          await activeMusic.play();
+          safeText("musicStatus", "♪ Music playing");
+          button.textContent = "Pause Music";
+        } catch (_) {
+          safeText("musicStatus", "Unable to play this audio URL");
+        }
+      } else {
+        activeMusic.pause();
+        safeText("musicStatus", "Music paused");
+        button.textContent = "Play Music";
+      }
+    });
+  }
+
+  musicInitialized = true;
+}
+
+function stopMusic() {
+  ["countdownSong", "birthdaySong"].forEach(id => {
+    const audio = $(id);
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+  });
+
+  activeMusic = null;
+  activeMusicMode = "";
+  safeText("musicStatus", "Music stopped");
+
+  if ($("musicToggleBtn")) {
+    $("musicToggleBtn").textContent = "Play Music";
+  }
+}
+
+async function switchMusic(mode, url) {
+  setupMusic();
+
+  if (!url) {
+    stopMusic();
+    return;
+  }
+
+  const audioId =
+    mode === "birthday" ? "birthdaySong" : "countdownSong";
+
+  const audio = $(audioId);
+  if (!audio) return;
+
+  const sameAudio =
+    activeMusicMode === mode &&
+    audio.src === new URL(url, location.href).href;
+
+  if (sameAudio && !audio.paused) return;
+
+  if (activeMusic && activeMusic !== audio) {
+    activeMusic.pause();
+  }
+
+  if (!sameAudio) {
+    audio.src = url;
+    audio.load();
+  }
+
+  activeMusic = audio;
+  activeMusicMode = mode;
+
+  try {
+    await audio.play();
+    safeText(
+      "musicStatus",
+      mode === "birthday" ? "♪ Birthday song" : "♪ Countdown song"
+    );
+
+    if ($("musicToggleBtn")) {
+      $("musicToggleBtn").textContent = "Pause Music";
+    }
+  } catch (_) {
+    safeText("musicStatus", "Tap Play Music to start");
+    if ($("musicToggleBtn")) {
+      $("musicToggleBtn").textContent = "Play Music";
+    }
+  }
+}
+
+/* =========================
+   BIRTHDAY DATE CALCULATION
+========================= */
+
+function getBirthdayDates() {
+  if (!settings?.birthday_at) return null;
+
+  const original = new Date(settings.birthday_at);
+  if (Number.isNaN(original.getTime())) return null;
+
+  const originalParts = indiaParts(original);
+  const now = new Date();
+  const nowParts = indiaParts(now);
+
+  const month = Number(originalParts.month);
+  const day = Number(originalParts.day);
+  const hour = Number(originalParts.hour);
+  const minute = Number(originalParts.minute);
+
+  const today = new Date(
+    Number(nowParts.year),
+    Number(nowParts.month) - 1,
+    Number(nowParts.day)
+  );
+
+  const birthdayToday = new Date(
+    Number(nowParts.year),
+    month - 1,
+    day
+  );
+
+  const birthdayStart = new Date(
+    Number(nowParts.year),
+    month - 1,
+    day,
+    0, 0, 0
+  );
+
+  const nextBirthdayYear =
+    today > birthdayToday ? Number(nowParts.year) + 1 : Number(nowParts.year);
+
+  const nextBirthday = new Date(
+    nextBirthdayYear,
+    month - 1,
+    day,
+    hour,
+    minute,
+    0
+  );
+
+  const isBirthday =
+    Number(nowParts.month) === month &&
+    Number(nowParts.day) === day;
+
+  return {
+    isBirthday,
+    birthdayStart,
+    nextBirthday
+  };
+}
+
+/* =========================
+   CELEBRATION EFFECTS
+========================= */
+
+function clearCelebrationEffects() {
+  clearInterval(celebrationTimer);
+  celebrationTimer = null;
+
+  effectTimers.forEach(clearTimeout);
+  effectTimers = [];
+
+  const root = $("birthdayEffects");
+  if (root) root.innerHTML = "";
+}
+
+function createEffectElement(className, text, duration) {
+  const root = $("birthdayEffects");
+  if (!root) return;
+
+  const el = document.createElement("div");
+  el.className = className;
+  el.textContent = text;
+
+  el.style.left = Math.random() * 95 + "%";
+  el.style.animationDuration = duration + "s";
+
+  root.appendChild(el);
+
+  const timeout = setTimeout(() => el.remove(), duration * 1000 + 500);
+  effectTimers.push(timeout);
+}
+
+function launchFirework() {
+  const root = $("birthdayEffects");
+  if (!root) return;
+
+  const firework = document.createElement("div");
+  firework.className = "firework";
+
+  firework.style.left = (10 + Math.random() * 80) + "%";
+  firework.style.top = (10 + Math.random() * 60) + "%";
+
+  root.appendChild(firework);
+
+  setTimeout(() => firework.remove(), 1500);
+}
+
+function startCelebrationEffects() {
+  if (celebrationTimer) return;
+
+  const root = $("birthdayEffects");
+  if (!root) return;
+
+  const wishes = [
+    "Happy Birthday! 🎂",
+    "Stay Blessed! 💖",
+    "Keep Smiling! ✨",
+    "Lots of Happiness! 🎉",
+    "You Are Special! 💜"
+  ];
+
+  const balloons = ["🎈", "🎈", "🎈"];
+  const confetti = ["🎊", "✨", "💖", "🌸", "🎉"];
+
+  celebrationTimer = setInterval(() => {
+    if (!birthdayMode) return;
+
+    createEffectElement(
+      "birthday-confetti",
+      confetti[Math.floor(Math.random() * confetti.length)],
+      5 + Math.random() * 3
+    );
+
+    if (Math.random() > 0.45) {
+      createEffectElement(
+        "birthday-balloon",
+        balloons[Math.floor(Math.random() * balloons.length)],
+        9 + Math.random() * 4
+      );
+    }
+
+    if (Math.random() > 0.5) {
+      createEffectElement(
+        "floating-wish",
+        wishes[Math.floor(Math.random() * wishes.length)],
+        8 + Math.random() * 3
+      );
+    }
+
+    launchFirework();
+  }, 900);
+}
+
+function stopCelebration() {
+  birthdayMode = false;
+  clearCelebrationEffects();
+}
+
+/* =========================
+   COUNTDOWN
+========================= */
+
 function startCountdown() {
   clearInterval(timer);
 
@@ -95,21 +391,42 @@ function startCountdown() {
     if (!settings?.birthday_at) {
       show("teaserView", false);
       show("surpriseView", false);
+      stopCelebration();
       return;
     }
 
-    const target = new Date(settings.birthday_at).getTime();
-    const diff = target - Date.now();
+    const dates = getBirthdayDates();
 
-    if (diff <= 0) {
-      show("teaserView", false);
+    if (!dates) return;
+
+    if (dates.isBirthday) {
+      birthdayMode = true;
+
+      show("teaserView", true);
       show("surpriseView", true);
-      clearInterval(timer);
+
+      safeText("days", "00");
+      safeText("hours", "00");
+      safeText("minutes", "00");
+      safeText("seconds", "00");
+
+      startCelebrationEffects();
+
+      switchMusic(
+        "birthday",
+        settings.birthday_song_url
+      );
+
       return;
     }
+
+    birthdayMode = false;
+    stopCelebration();
 
     show("teaserView", true);
     show("surpriseView", false);
+
+    const diff = dates.nextBirthday.getTime() - Date.now();
 
     const d = Math.floor(diff / 86400000);
     const h = Math.floor(diff % 86400000 / 3600000);
@@ -120,11 +437,20 @@ function startCountdown() {
     safeText("hours", String(h).padStart(2, "0"));
     safeText("minutes", String(m).padStart(2, "0"));
     safeText("seconds", String(s).padStart(2, "0"));
+
+    switchMusic(
+      "countdown",
+      settings.countdown_song_url
+    );
   };
 
   tick();
   timer = setInterval(tick, 1000);
 }
+
+/* =========================
+   RENDER WEBSITE
+========================= */
 
 function makeTiles(id, items) {
   const root = $(id);
@@ -169,20 +495,10 @@ function renderSettings() {
   );
 
   safeText("letterText", settings.letter || "");
-
   show("letterSection", !!settings.letter);
 
-  setVideo(
-    "teaserVideo",
-    "teaserVideoWrap",
-    settings.teaser_video_url
-  );
-
-  setVideo(
-    "specialVideo",
-    "specialVideoSection",
-    settings.birthday_video_url
-  );
+  setVideo("teaserVideo", "teaserVideoWrap", settings.teaser_video_url);
+  setVideo("specialVideo", "specialVideoSection", settings.birthday_video_url);
 
   const gallery = $("gallery");
 
@@ -199,10 +515,7 @@ function renderSettings() {
     });
   }
 
-  show(
-    "gallerySection",
-    (settings.photos || []).length > 0
-  );
+  show("gallerySection", (settings.photos || []).length > 0);
 
   makeTiles("memories", settings.memories || []);
   makeTiles("messages", settings.messages || []);
@@ -210,42 +523,38 @@ function renderSettings() {
   startCountdown();
 }
 
+/* =========================
+   ADMIN SETTINGS
+========================= */
+
 function fillAdmin() {
   if (!settings) return;
 
-  $("personName").value = settings.person_name || "";
+  const fields = {
+    personName: settings.person_name || "",
+    birthdayAt: inputFromIndiaDate(settings.birthday_at),
+    teaserTitleInput: settings.teaser_title || "Something Is Cooking...",
+    teaserSubtitleInput: settings.teaser_subtitle || "Something special is on its way.",
+    birthdaySubInput: settings.birthday_subtitle || "Wishing you a day full of happiness.",
+    teaserVideoUrl: settings.teaser_video_url || "",
+    birthdayVideoUrl: settings.birthday_video_url || "",
+    letterInput: settings.letter || "",
+    photosInput: (settings.photos || []).join("\n"),
+    memoriesInput: (settings.memories || []).join("\n"),
+    messagesInput: (settings.messages || []).join("\n"),
+    countdownSongUrl: settings.countdown_song_url || "",
+    birthdaySongUrl: settings.birthday_song_url || ""
+  };
 
-  $("birthdayAt").value =
-    inputFromIndiaDate(settings.birthday_at);
-
-  $("teaserTitleInput").value =
-    settings.teaser_title || "Something Is Cooking...";
-
-  $("teaserSubtitleInput").value =
-    settings.teaser_subtitle || "Something special is on its way.";
-
-  $("birthdaySubInput").value =
-    settings.birthday_subtitle || "Wishing you a day full of happiness.";
-
-  $("teaserVideoUrl").value =
-    settings.teaser_video_url || "";
-
-  $("birthdayVideoUrl").value =
-    settings.birthday_video_url || "";
-
-  $("letterInput").value = settings.letter || "";
-
-  $("photosInput").value =
-    (settings.photos || []).join("\n");
-
-  $("memoriesInput").value =
-    (settings.memories || []).join("\n");
-
-  $("messagesInput").value =
-    (settings.messages || []).join("\n");
+  Object.entries(fields).forEach(([id, value]) => {
+    if ($(id)) $(id).value = value;
+  });
 }
 
-// LOAD BIRTHDAY USERS
+/* =========================
+   LOAD BIRTHDAY USERS
+========================= */
+
 async function loadBirthdayUsers() {
   message("Loading birthday users...");
 
@@ -291,11 +600,17 @@ async function loadBirthdayUsers() {
   message("Users loaded successfully.");
 }
 
-// SELECT BIRTHDAY USER
+/* =========================
+   SELECT BIRTHDAY USER
+========================= */
+
 async function selectBirthdayUser(userId) {
   if (!userId) {
     selectedSettingsUserId = null;
     settings = null;
+
+    stopMusic();
+    stopCelebration();
 
     show("teaserView", false);
     show("surpriseView", false);
@@ -326,7 +641,10 @@ async function selectBirthdayUser(userId) {
   message("User selected. You can now edit their birthday website.");
 }
 
-// LOAD APP
+/* =========================
+   LOAD APP
+========================= */
+
 async function loadApp(user) {
   currentUser = user;
 
@@ -344,17 +662,20 @@ async function loadApp(user) {
   show("loginView", false);
   show("appView", true);
   show("footer", true);
+  show("musicControls", !isAdmin);
 
   safeText("roleLabel", isAdmin ? "Developer" : "Visitor");
 
   show("adminView", isAdmin);
 
   if (isAdmin) {
+    stopMusic();
+    stopCelebration();
+
     show("teaserView", false);
     show("surpriseView", false);
 
     await loadBirthdayUsers();
-
   } else {
     const { data, error } = await supabaseClient
       .from("site_settings")
@@ -367,11 +688,15 @@ async function loadApp(user) {
     settings = data;
     selectedSettingsUserId = user.id;
 
+    setupMusic();
     renderSettings();
   }
 }
 
-// LOGIN
+/* =========================
+   LOGIN
+========================= */
+
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
 
@@ -380,7 +705,6 @@ $("loginForm").addEventListener("submit", async e => {
   let login = $("email").value.trim();
   const password = $("password").value;
 
-  // Numbered users use their number instead of email.
   if (/^(?:[2-9]|[1-4][0-9]|50)$/.test(login)) {
     login = `birthday-user-${login}@example.com`;
   }
@@ -407,25 +731,30 @@ $("loginForm").addEventListener("submit", async e => {
   }
 });
 
-// LOGOUT
+/* =========================
+   LOGOUT
+========================= */
+
 $("logoutBtn").addEventListener("click", async () => {
   clearInterval(timer);
+  stopMusic();
+  stopCelebration();
+
   await supabaseClient.auth.signOut();
   location.reload();
 });
 
-// CREATE NUMBERED BIRTHDAY USER
+/* =========================
+   CREATE NUMBERED USER
+========================= */
+
 $("createUserBtn").addEventListener("click", async () => {
   if (!isAdmin) return;
 
   const number = Number($("newUserName").value.trim());
   const password = $("newUserPassword").value;
 
-  if (
-    !Number.isInteger(number) ||
-    number < 2 ||
-    number > 50
-  ) {
+  if (!Number.isInteger(number) || number < 2 || number > 50) {
     message("Enter a user number between 2 and 50.");
     return;
   }
@@ -482,19 +811,24 @@ $("createUserBtn").addEventListener("click", async () => {
   }
 });
 
-// REFRESH USERS
+/* =========================
+   REFRESH AND SELECT USERS
+========================= */
+
 $("refreshUsersBtn").addEventListener("click", async () => {
   if (!isAdmin) return;
   await loadBirthdayUsers();
 });
 
-// SELECT USER
 $("birthdayUserSelect").addEventListener("change", async e => {
   if (!isAdmin) return;
   await selectBirthdayUser(e.target.value);
 });
 
-// SAVE BIRTHDAY SETTINGS
+/* =========================
+   SAVE SETTINGS
+========================= */
+
 $("settingsForm").addEventListener("submit", async e => {
   e.preventDefault();
 
@@ -532,7 +866,10 @@ $("settingsForm").addEventListener("submit", async e => {
       .split("\n").map(x => x.trim()).filter(Boolean),
 
     messages: $("messagesInput").value
-      .split("\n").map(x => x.trim()).filter(Boolean)
+      .split("\n").map(x => x.trim()).filter(Boolean),
+
+    countdown_song_url: $("countdownSongUrl")?.value.trim() || "",
+    birthday_song_url: $("birthdaySongUrl")?.value.trim() || ""
   };
 
   message("Saving website changes...");
@@ -553,79 +890,3 @@ $("settingsForm").addEventListener("submit", async e => {
 
     if (!data?.success) {
       throw new Error(data?.error || "Save failed.");
-    }
-
-    settings = { ...settings, ...payload };
-
-    renderSettings();
-    fillAdmin();
-
-    message("Website changes saved successfully!");
-
-  } catch (err) {
-    message("Save failed: " + await getDetailedError(err));
-  }
-});
-
-// CHANGE VISITOR PASSWORD
-$("changePasswordBtn").addEventListener("click", async () => {
-  if (!isAdmin) return;
-
-  const email = $("visitorEmail").value.trim();
-  const password = $("newVisitorPassword").value;
-
-  if (!email || password.length < 8) {
-    message("Enter visitor email and password of at least 8 characters.");
-    return;
-  }
-
-  message("Changing visitor password...");
-
-  try {
-    const { error } =
-      await supabaseClient.functions.invoke(
-        "change-visitor-password",
-        {
-          body: { email, password }
-        }
-      );
-
-    if (error) throw error;
-
-    $("newVisitorPassword").value = "";
-    message("Visitor password changed successfully.");
-
-  } catch (err) {
-    message("Password change failed: " + await getDetailedError(err));
-  }
-});
-
-// INITIAL SESSION CHECK
-(async () => {
-  if (
-    !window.SUPABASE_URL ||
-    !window.SUPABASE_ANON_KEY
-  ) {
-    safeText(
-      "loginError",
-      "Add your Supabase URL and public key in config.js."
-    );
-    return;
-  }
-
-  const { data: { session }, error } =
-    await supabaseClient.auth.getSession();
-
-  if (error) {
-    safeText("loginError", "Session error: " + error.message);
-    return;
-  }
-
-  if (session) {
-    try {
-      await loadApp(session.user);
-    } catch (err) {
-      safeText("loginError", "Setup error: " + err.message);
-    }
-  }
-})();
